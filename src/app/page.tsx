@@ -1,69 +1,438 @@
-import Image from "next/image";
+
+"use client";
+
+import { useEffect, useState } from "react";
+
+type Workload = {
+  id: number;
+  name: string;
+  provider: string;
+  model: string;
+  requests: number;
+  inputTokens: number;
+  outputTokens: number;
+  taskType: string;
+  quality: string;
+  repeatedPrefix: number;
+  canWait: number;
+};
+
+const createWorkload = (id: number): Workload => ({
+  id,
+  name: `Workload ${id}`,
+  provider: "OpenAI",
+  model: "GPT-4o",
+  requests: 10000,
+  inputTokens: 1000,
+  outputTokens: 500,
+  taskType: "Chat",
+  quality: "Good enough",
+  repeatedPrefix: 0,
+  canWait: 0,
+});
+
+const providers = [
+  "OpenAI",
+  "Anthropic",
+  "Google Gemini",
+  "Mistral",
+  "DeepSeek",
+  "Groq",
+  "Together AI",
+];
+
+const tasks = [
+  "Chat",
+  "Classification / Extraction",
+  "Summarisation",
+  "Code generation",
+  "RAG / Q&A",
+  "Agentic / Multi-step",
+];
 
 export default function Home() {
+  const [workloads, setWorkloads] = useState<Workload[]>([
+    createWorkload(1),
+  ]);
+  const [loaded, setLoaded] = useState(false);
+
+  // Load saved workloads when the page opens.
+  useEffect(() => {
+    const saved = localStorage.getItem("tokenwise-workloads");
+
+    if (saved) {
+      try {
+        setWorkloads(JSON.parse(saved) as Workload[]);
+      } catch {
+        console.error("Could not load saved workloads.");
+      }
+    }
+
+    setLoaded(true);
+  }, []);
+
+  // Save workloads whenever they change.
+  useEffect(() => {
+    if (loaded) {
+      localStorage.setItem(
+        "tokenwise-workloads",
+        JSON.stringify(workloads)
+      );
+    }
+  }, [workloads, loaded]);
+
+  function updateWorkload(
+    id: number,
+    field: keyof Workload,
+    value: string | number
+  ) {
+    setWorkloads((current) =>
+      current.map((workload) =>
+        workload.id === id
+          ? { ...workload, [field]: value }
+          : workload
+      )
+    );
+  }
+
+  function addWorkload() {
+    const nextId =
+      Math.max(0, ...workloads.map((workload) => workload.id)) + 1;
+
+    setWorkloads((current) => [
+      ...current,
+      createWorkload(nextId),
+    ]);
+  }
+
+  function removeWorkload(id: number) {
+    setWorkloads((current) =>
+      current.filter((workload) => workload.id !== id)
+    );
+  }
+
+  const totalRequests = workloads.reduce(
+    (total, workload) => total + Number(workload.requests || 0),
+    0
+  );
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="app-shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-icon">T</div>
+          <span>TokenWise</span>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
+
+        <p className="nav-heading">WORKSPACE</p>
+
+        <nav className="navigation">
+          <a className="nav-link active" href="#dashboard">
+            <span>▦</span> Dashboard
           </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
+          <a className="nav-link" href="#workloads">
+            <span>◈</span> Workloads
           </a>
+          <a className="nav-link" href="#optimization">
+            <span>⌁</span> Optimization
+          </a>
+          <a className="nav-link" href="#reports">
+            <span>▤</span> Reports
+          </a>
+        </nav>
+
+        <div className="sidebar-bottom">
+          <div className="help-card">
+            <div className="help-icon">✦</div>
+            <strong>Optimize smarter</strong>
+            <p>Understand your AI spending and find opportunities to save.</p>
+          </div>
+          <div className="profile">
+            <div className="avatar">TW</div>
+            <div>
+              <strong>My Workspace</strong>
+              <p>Free workspace</p>
+            </div>
+          </div>
         </div>
-      </main>
-    </div>
+      </aside>
+
+      <section className="main-area" id="dashboard">
+        <header className="topbar">
+          <div>
+            <p className="breadcrumb">Workspace / Dashboard</p>
+            <h1>LLM Cost Optimizer</h1>
+          </div>
+          <div className="topbar-right">
+            <span className="status-dot" />
+            <span>Workspace active</span>
+            <div className="top-avatar">T</div>
+          </div>
+        </header>
+
+        <div className="content">
+          <section className="welcome-section">
+            <div>
+              <p className="eyebrow">YOUR AI SPENDING, SIMPLIFIED</p>
+              <h2>Let's understand your AI workload.</h2>
+              <p>
+                Add your current LLM usage to discover smarter,
+                more cost-effective options.
+              </p>
+            </div>
+            <div className="welcome-art">✦</div>
+          </section>
+
+          <section className="stats-grid">
+            <article className="stat-card">
+              <p>Total workloads</p>
+              <h3>{workloads.length}</h3>
+              <span>Configured workloads</span>
+            </article>
+            <article className="stat-card">
+              <p>Monthly requests</p>
+              <h3>{totalRequests.toLocaleString("en-IN")}</h3>
+              <span>Across all workloads</span>
+            </article>
+            <article className="stat-card">
+              <p>Providers</p>
+              <h3>
+                {new Set(workloads.map((item) => item.provider)).size}
+              </h3>
+              <span>Unique providers selected</span>
+            </article>
+          </section>
+
+          <section className="workload-section" id="workloads">
+            <div className="section-heading">
+              <div>
+                <p className="eyebrow">STEP 01</p>
+                <h2>Your workloads</h2>
+                <p>
+                  Tell us how your application currently uses language
+                  models.
+                </p>
+              </div>
+              <button className="add-button" onClick={addWorkload}>
+                + Add workload
+              </button>
+            </div>
+
+            {workloads.map((workload, index) => (
+              <article className="workload-card" key={workload.id}>
+                <div className="workload-card-heading">
+                  <div className="workload-title">
+                    <span className="workload-number">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <div>
+                      <h3>{workload.name}</h3>
+                      <p>Configure your model usage</p>
+                    </div>
+                  </div>
+                  {workloads.length > 1 && (
+                    <button
+                      className="remove-button"
+                      onClick={() => removeWorkload(workload.id)}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </div>
+
+                <div className="form-grid">
+                  <label className="field full-field">
+                    Workload name
+                    <input
+                      value={workload.name}
+                      onChange={(e) =>
+                        updateWorkload(workload.id, "name", e.target.value)
+                      }
+                      placeholder="e.g. Customer support chatbot"
+                    />
+                  </label>
+
+                  <label className="field">
+                    Current provider
+                    <select
+                      value={workload.provider}
+                      onChange={(e) =>
+                        updateWorkload(
+                          workload.id,
+                          "provider",
+                          e.target.value
+                        )
+                      }
+                    >
+                      {providers.map((provider) => (
+                        <option key={provider}>{provider}</option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="field">
+                    Current model
+                    <input
+                      value={workload.model}
+                      onChange={(e) =>
+                        updateWorkload(workload.id, "model", e.target.value)
+                      }
+                      placeholder="e.g. GPT-4o"
+                    />
+                  </label>
+
+                  <label className="field">
+                    Requests per month
+                    <input
+                      type="number"
+                      min="0"
+                      value={workload.requests}
+                      onChange={(e) =>
+                        updateWorkload(
+                          workload.id,
+                          "requests",
+                          Number(e.target.value)
+                        )
+                      }
+                    />
+                  </label>
+
+                  <label className="field">
+                    Average input tokens per request
+                    <input
+                      type="number"
+                      min="0"
+                      value={workload.inputTokens}
+                      onChange={(e) =>
+                        updateWorkload(
+                          workload.id,
+                          "inputTokens",
+                          Number(e.target.value)
+                        )
+                      }
+                    />
+                  </label>
+
+                  <label className="field">
+                    Average output tokens per request
+                    <input
+                      type="number"
+                      min="0"
+                      value={workload.outputTokens}
+                      onChange={(e) =>
+                        updateWorkload(
+                          workload.id,
+                          "outputTokens",
+                          Number(e.target.value)
+                        )
+                      }
+                    />
+                  </label>
+
+                  <label className="field">
+                    Task type
+                    <select
+                      value={workload.taskType}
+                      onChange={(e) =>
+                        updateWorkload(
+                          workload.id,
+                          "taskType",
+                          e.target.value
+                        )
+                      }
+                    >
+                      {tasks.map((task) => (
+                        <option key={task}>{task}</option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="field">
+                    Quality requirement
+                    <select
+                      value={workload.quality}
+                      onChange={(e) =>
+                        updateWorkload(
+                          workload.id,
+                          "quality",
+                          e.target.value
+                        )
+                      }
+                    >
+                      <option>Must stay frontier</option>
+                      <option>Good enough</option>
+                      <option>Cheapest that works</option>
+                    </select>
+                  </label>
+
+                  <label className="field">
+                    Repeated prompt prefix (%)
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      value={workload.repeatedPrefix}
+                      onChange={(e) =>
+                        updateWorkload(
+                          workload.id,
+                          "repeatedPrefix",
+                          Math.min(100, Math.max(0, Number(e.target.value)))
+                        )
+                      }
+                    />
+                    <span className="field-hint">
+                      Share of input tokens repeated across requests.
+                    </span>
+                  </label>
+
+                  <label className="field">
+                    Requests that can wait 24 hours (%)
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      value={workload.canWait}
+                      onChange={(e) =>
+                        updateWorkload(
+                          workload.id,
+                          "canWait",
+                          Math.min(100, Math.max(0, Number(e.target.value)))
+                        )
+                      }
+                    />
+                    <span className="field-hint">
+                      Share eligible for slower batch processing.
+                    </span>
+                  </label>
+                </div>
+              </article>
+            ))}
+
+            <div className="save-notice">
+              <span>✓</span>
+              Your workloads are automatically saved in this browser.
+            </div>
+
+            <div className="next-step-card" id="optimization">
+              <div>
+                <p className="eyebrow">NEXT STEP</p>
+                <h3>Ready to explore optimization?</h3>
+                <p>
+                  Your workload data is saved. The cost analysis engine
+                  will be added in the next development stage.
+                </p>
+              </div>
+              <button className="disabled-button" disabled>
+                Coming soon →
+              </button>
+            </div>
+          </section>
+
+          <footer className="footer">
+            TokenWise · LLM Cost Optimizer · Built with care.
+          </footer>
+        </div>
+      </section>
+    </main>
   );
 }
