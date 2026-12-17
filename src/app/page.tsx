@@ -2,6 +2,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { MODEL_PRICING } from "@/lib/pricing-data";
+import { calculateMonthlyCost } from "@/lib/cost-calculator";
 
 type Workload = {
   id: number;
@@ -19,11 +21,15 @@ type Workload = {
   outputPrice: number;
 };
 
+const defaultPricing = MODEL_PRICING.find(
+  (item) => item.provider === "OpenAI"
+);
+
 const createWorkload = (id: number): Workload => ({
   id,
   name: `Workload ${id}`,
   provider: "OpenAI",
-  model: "GPT-4o",
+  model: defaultPricing?.model ?? "",
   requests: 10000,
   inputTokens: 1000,
   outputTokens: 500,
@@ -31,10 +37,9 @@ const createWorkload = (id: number): Workload => ({
   quality: "Good enough",
   repeatedPrefix: 0,
   canWait: 0,
-  inputPrice: 0,
-  outputPrice: 0,
+  inputPrice: defaultPricing?.inputPrice ?? 0,
+  outputPrice: defaultPricing?.outputPrice ?? 0,
 });
-
 const providers = [
   "OpenAI",
   "Anthropic",
@@ -59,6 +64,52 @@ export default function Home() {
     createWorkload(1),
   ]);
   const [loaded, setLoaded] = useState(false);
+  function getModelsForProvider(provider: string) {
+  return MODEL_PRICING.filter(
+    (item) => item.provider === provider
+  );
+}
+
+function updateModel(id: number, modelName: string) {
+  const selectedModel = MODEL_PRICING.find(
+    (item) => item.model === modelName
+  );
+
+  if (!selectedModel) return;
+
+  setWorkloads((current) =>
+    current.map((workload) =>
+      workload.id === id
+        ? {
+            ...workload,
+            model: selectedModel.model,
+            inputPrice: selectedModel.inputPrice,
+            outputPrice: selectedModel.outputPrice,
+          }
+        : workload
+    )
+  );
+}
+
+function updateProvider(id: number, provider: string) {
+  const firstModel = MODEL_PRICING.find(
+    (item) => item.provider === provider
+  );
+
+  setWorkloads((current) =>
+    current.map((workload) =>
+      workload.id === id
+        ? {
+            ...workload,
+            provider,
+            model: firstModel?.model ?? "",
+            inputPrice: firstModel?.inputPrice ?? 0,
+            outputPrice: firstModel?.outputPrice ?? 0,
+          }
+        : workload
+    )
+  );
+}
 
   // Load saved workloads when the page opens.
   useEffect(() => {
@@ -121,23 +172,38 @@ const totalRequests = workloads.reduce(
   0
 );
 
-const totalMonthlyCost = workloads.reduce((total, workload) => {
-  const inputCost =
-    (workload.requests *
-      workload.inputTokens *
-      (workload.inputPrice || 0)) /
-    1000000;
+const getWorkloadCost = (workload: Workload) => {
+  const pricing = MODEL_PRICING.find(
+    (item) =>
+      item.provider === workload.provider &&
+      item.model === workload.model
+  );
 
-  const outputCost =
-    (workload.requests *
-      workload.outputTokens *
-      (workload.outputPrice || 0)) /
-    1000000;
+  return calculateMonthlyCost({
+    monthlyRequests: Number(workload.requests || 0),
+    inputTokensPerRequest: Number(workload.inputTokens || 0),
+    outputTokensPerRequest: Number(workload.outputTokens || 0),
+    inputPricePerMillion: Number(workload.inputPrice || 0),
+    outputPricePerMillion: Number(workload.outputPrice || 0),
+    repeatedPrefixPercent: Number(workload.repeatedPrefix || 0),
+    ...(pricing?.cachedInputPrice !== undefined
+      ? { cachedInputPricePerMillion: pricing.cachedInputPrice }
+      : {}),
+  });
+};
 
-  return total + inputCost + outputCost;
-}, 0);
-console.log("Workload values:", workloads);
-console.log("Calculated monthly cost:", totalMonthlyCost);
+const totalMonthlyCost = workloads.reduce(
+  (total, workload) =>
+    total + getWorkloadCost(workload).totalCost,
+  0
+);
+
+const totalCacheSavings = workloads.reduce(
+  (total, workload) =>
+    total + getWorkloadCost(workload).cacheSavings,
+  0
+);
+
 
 
 
@@ -231,6 +297,11 @@ console.log("Calculated monthly cost:", totalMonthlyCost);
   <h3>${totalMonthlyCost.toFixed(2)}</h3>
   <span>Based on entered token prices</span>
 </article>
+<article className="stat-card">
+  <p>Potential caching savings</p>
+  <h3>${totalCacheSavings.toFixed(2)}</h3>
+  <span>Estimated monthly savings</span>
+</article>
           </section>
 
           <section className="workload-section" id="workloads">
@@ -287,12 +358,9 @@ console.log("Calculated monthly cost:", totalMonthlyCost);
                     <select
                       value={workload.provider}
                       onChange={(e) =>
-                        updateWorkload(
-                          workload.id,
-                          "provider",
-                          e.target.value
-                        )
-                      }
+  updateProvider(workload.id, e.target.value)
+}
+                      
                     >
                       {providers.map((provider) => (
                         <option key={provider}>{provider}</option>
@@ -301,15 +369,29 @@ console.log("Calculated monthly cost:", totalMonthlyCost);
                   </label>
 
                   <label className="field">
-                    Current model
-                    <input
-                      value={workload.model}
-                      onChange={(e) =>
-                        updateWorkload(workload.id, "model", e.target.value)
-                      }
-                      placeholder="e.g. GPT-4o"
-                    />
-                  </label>
+                    
+  Current model
+  <select
+    value={workload.model}
+    onChange={(e) =>
+      updateModel(workload.id, e.target.value)
+    }
+  >
+    {getModelsForProvider(workload.provider).map((item) => (
+      <option key={item.model} value={item.model}>
+        {item.model}
+      </option>
+    ))}
+
+    {!getModelsForProvider(workload.provider).some(
+      (item) => item.model === workload.model
+    ) && workload.model && (
+      <option value={workload.model}>
+        {workload.model} (not in pricing database)
+      </option>
+    )}
+  </select>
+</label>
                   <label className="field">
   Input price (USD per 1M tokens)
   <input
