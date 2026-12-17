@@ -7,6 +7,8 @@ export interface WorkloadCostInput {
   outputPricePerMillion: number;
   repeatedPrefixPercent?: number;
   cachedInputPricePerMillion?: number;
+  batchEligiblePercent?: number;
+batchDiscountPercent?: number;
 }
 
 export interface CostResult {
@@ -17,7 +19,9 @@ export interface CostResult {
   outputCost: number;
   cacheSavings: number;
   totalCost: number;
+  batchSavings: number;
 }
+
 
 export function calculateMonthlyCost(
   workload: WorkloadCostInput
@@ -39,13 +43,21 @@ export function calculateMonthlyCost(
   }
 
   const repeatedPrefixPercent = workload.repeatedPrefixPercent ?? 0;
+  const batchEligiblePercent = workload.batchEligiblePercent ?? 0;
+  const batchDiscountPercent = workload.batchDiscountPercent ?? 0;
 
   if (
     !Number.isFinite(repeatedPrefixPercent) ||
     repeatedPrefixPercent < 0 ||
-    repeatedPrefixPercent > 100
+    repeatedPrefixPercent > 100 ||
+    !Number.isFinite(batchEligiblePercent) ||
+    batchEligiblePercent < 0 ||
+    batchEligiblePercent > 100 ||
+    !Number.isFinite(batchDiscountPercent) ||
+    batchDiscountPercent < 0 ||
+    batchDiscountPercent > 100
   ) {
-    throw new Error("Repeated prefix must be between 0 and 100.");
+    throw new Error("Percentages must be between 0 and 100.");
   }
 
   const cachedPrice = workload.cachedInputPricePerMillion;
@@ -63,7 +75,6 @@ export function calculateMonthlyCost(
   const monthlyOutputTokens =
     workload.monthlyRequests * workload.outputTokensPerRequest;
 
-  // Only calculate caching savings when a cached price is available.
   const cachedInputTokens =
     cachedPrice !== undefined
       ? monthlyInputTokens * (repeatedPrefixPercent / 100)
@@ -80,17 +91,23 @@ export function calculateMonthlyCost(
       ? (cachedInputTokens * cachedPrice) / 1_000_000
       : 0;
 
-  const inputCost = regularInputCost + cachedInputCost;
-
   const outputCost =
     (monthlyOutputTokens * workload.outputPricePerMillion) / 1_000_000;
+
+  const inputCost = regularInputCost + cachedInputCost;
 
   const originalInputCost =
     (monthlyInputTokens * workload.inputPricePerMillion) / 1_000_000;
 
   const cacheSavings = originalInputCost - inputCost;
 
-  const totalCost = inputCost + outputCost;
+  // Apply batch discount only to eligible, uncached input and output costs.
+  const batchSavings =
+    (regularInputCost + outputCost) *
+    (batchEligiblePercent / 100) *
+    (batchDiscountPercent / 100);
+
+  const totalCost = inputCost + outputCost - batchSavings;
 
   return {
     monthlyInputTokens,
@@ -99,6 +116,7 @@ export function calculateMonthlyCost(
     inputCost,
     outputCost,
     cacheSavings,
+    batchSavings,
     totalCost,
   };
 }

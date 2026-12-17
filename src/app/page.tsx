@@ -180,6 +180,8 @@ const getWorkloadCost = (workload: Workload) => {
   );
 
   return calculateMonthlyCost({
+    batchEligiblePercent: Number(workload.canWait || 0),
+batchDiscountPercent: pricing?.batchDiscountPercent ?? 0,
     monthlyRequests: Number(workload.requests || 0),
     inputTokensPerRequest: Number(workload.inputTokens || 0),
     outputTokensPerRequest: Number(workload.outputTokens || 0),
@@ -201,6 +203,11 @@ const totalMonthlyCost = workloads.reduce(
 const totalCacheSavings = workloads.reduce(
   (total, workload) =>
     total + getWorkloadCost(workload).cacheSavings,
+  0
+);
+const totalBatchSavings = workloads.reduce(
+  (total, workload) =>
+    total + getWorkloadCost(workload).batchSavings,
   0
 );
 
@@ -300,6 +307,11 @@ const totalCacheSavings = workloads.reduce(
 <article className="stat-card">
   <p>Potential caching savings</p>
   <h3>${totalCacheSavings.toFixed(2)}</h3>
+  <span>Estimated monthly savings</span>
+</article>
+<article className="stat-card">
+  <p>Potential batch savings</p>
+  <h3>${totalBatchSavings.toFixed(2)}</h3>
   <span>Estimated monthly savings</span>
 </article>
           </section>

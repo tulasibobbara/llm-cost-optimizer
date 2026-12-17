@@ -5,9 +5,11 @@ export type ModelPricing = {
   inputPrice: number;
   outputPrice: number;
   cachedInputPrice?: number;
+  batchDiscountPercent?: number;
   source: string;
   lastVerified: string;
   note?: string;
+
 };
 
 export const MODEL_PRICING: ModelPricing[] = [
@@ -18,6 +20,7 @@ export const MODEL_PRICING: ModelPricing[] = [
     inputPrice: 1.50,
     outputPrice: 9.00,
     cachedInputPrice: 0.15,
+    batchDiscountPercent: 50,
     source: "https://developers.openai.com/api/docs/pricing",
     lastVerified: "2026-12-17",
   },
