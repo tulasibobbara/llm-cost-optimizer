@@ -15,6 +15,8 @@ type Workload = {
   quality: string;
   repeatedPrefix: number;
   canWait: number;
+  inputPrice: number;
+  outputPrice: number;
 };
 
 const createWorkload = (id: number): Workload => ({
@@ -29,6 +31,8 @@ const createWorkload = (id: number): Workload => ({
   quality: "Good enough",
   repeatedPrefix: 0,
   canWait: 0,
+  inputPrice: 0,
+  outputPrice: 0,
 });
 
 const providers = [
@@ -111,10 +115,31 @@ export default function Home() {
     );
   }
 
-  const totalRequests = workloads.reduce(
-    (total, workload) => total + Number(workload.requests || 0),
-    0
-  );
+ 
+const totalRequests = workloads.reduce(
+  (total, workload) => total + Number(workload.requests || 0),
+  0
+);
+
+const totalMonthlyCost = workloads.reduce((total, workload) => {
+  const inputCost =
+    (workload.requests *
+      workload.inputTokens *
+      (workload.inputPrice || 0)) /
+    1000000;
+
+  const outputCost =
+    (workload.requests *
+      workload.outputTokens *
+      (workload.outputPrice || 0)) /
+    1000000;
+
+  return total + inputCost + outputCost;
+}, 0);
+console.log("Workload values:", workloads);
+console.log("Calculated monthly cost:", totalMonthlyCost);
+
+
 
   return (
     <main className="app-shell">
@@ -201,6 +226,11 @@ export default function Home() {
               </h3>
               <span>Unique providers selected</span>
             </article>
+            <article className="stat-card">
+  <p>Estimated monthly cost</p>
+  <h3>${totalMonthlyCost.toFixed(2)}</h3>
+  <span>Based on entered token prices</span>
+</article>
           </section>
 
           <section className="workload-section" id="workloads">
@@ -280,7 +310,39 @@ export default function Home() {
                       placeholder="e.g. GPT-4o"
                     />
                   </label>
+                  <label className="field">
+  Input price (USD per 1M tokens)
+  <input
+    type="number"
+    min="0"
+    step="any"
+    value={workload.inputPrice ?? 0}
+    onChange={(e) =>
+      updateWorkload(
+        workload.id,
+        "inputPrice",
+        Number(e.target.value)
+      )
+    }
+  />
+</label>
 
+<label className="field">
+  Output price (USD per 1M tokens)
+  <input
+    type="number"
+    min="0"
+    step="any"
+    value={workload.outputPrice ?? 0}
+    onChange={(e) =>
+      updateWorkload(
+        workload.id,
+        "outputPrice",
+        Number(e.target.value)
+      )
+    }
+  />
+</label>
                   <label className="field">
                     Requests per month
                     <input
