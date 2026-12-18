@@ -1,6 +1,6 @@
 
-import { MODEL_PRICING } from "@/lib/pricing-data";
-import { calculateMonthlyCost } from "@/lib/cost-calculator";
+import { MODEL_PRICING } from "./pricing-data";
+import { calculateMonthlyCost } from "./cost-calculator";
 
 export type RecommendationWorkload = {
   provider: string;
@@ -26,13 +26,28 @@ export type ModelRecommendation = {
 export function getModelRecommendations(
   workload: RecommendationWorkload
 ): ModelRecommendation[] {
-  const currentCost = calculateMonthlyCost({
-    monthlyRequests: workload.requests,
-    inputTokensPerRequest: workload.inputTokens,
-    outputTokensPerRequest: workload.outputTokens,
-    inputPricePerMillion: workload.inputPrice,
-    outputPricePerMillion: workload.outputPrice,
-  }).totalCost;
+ const currentPricing = MODEL_PRICING.find(
+  (pricing) =>
+    pricing.provider === workload.provider &&
+    pricing.model === workload.model
+);
+
+const currentCost = calculateMonthlyCost({
+  monthlyRequests: workload.requests,
+  inputTokensPerRequest: workload.inputTokens,
+  outputTokensPerRequest: workload.outputTokens,
+  inputPricePerMillion: workload.inputPrice,
+  outputPricePerMillion: workload.outputPrice,
+  repeatedPrefixPercent: workload.repeatedPrefix,
+  batchEligiblePercent: workload.canWait,
+  batchDiscountPercent: currentPricing?.batchDiscountPercent ?? 0,
+  ...(currentPricing?.cachedInputPrice !== undefined
+    ? {
+        cachedInputPricePerMillion:
+          currentPricing.cachedInputPrice,
+      }
+    : {}),
+}).totalCost;
 
   const recommendations = MODEL_PRICING
     .filter((pricing) => {
