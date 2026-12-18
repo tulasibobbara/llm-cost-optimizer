@@ -4,6 +4,9 @@
 import { useEffect, useState } from "react";
 import { MODEL_PRICING } from "@/lib/pricing-data";
 import { calculateMonthlyCost } from "@/lib/cost-calculator";
+import { getModelRecommendations } from "@/lib/recommendations";
+import IntakeForm from "@/components/IntakeForm";
+import type { ParsedWorkload } from "@/lib/intake-parser";
 
 type Workload = {
   id: number;
@@ -64,6 +67,25 @@ export default function Home() {
     createWorkload(1),
   ]);
   const [loaded, setLoaded] = useState(false);
+  function handleAddIntakeWorkload(parsed: ParsedWorkload) {
+  setWorkloads((current) => {
+    const nextId =
+      current.length > 0
+        ? Math.max(...current.map((workload) => workload.id)) + 1
+        : 1;
+
+    const newWorkload = {
+      ...createWorkload(nextId),
+      name: parsed.name,
+      requests: parsed.requests,
+      inputTokens: parsed.inputTokens,
+      outputTokens: parsed.outputTokens,
+      quality: parsed.quality,
+    };
+
+    return [...current, newWorkload];
+  });
+}
   function getModelsForProvider(provider: string) {
   return MODEL_PRICING.filter(
     (item) => item.provider === provider
@@ -193,7 +215,20 @@ batchDiscountPercent: pricing?.batchDiscountPercent ?? 0,
       : {}),
   });
 };
-
+const getWorkloadRecommendations = (workload: Workload) => {
+  return getModelRecommendations({
+    provider: workload.provider,
+    model: workload.model,
+    quality: workload.quality,
+    requests: Number(workload.requests || 0),
+    inputTokens: Number(workload.inputTokens || 0),
+    outputTokens: Number(workload.outputTokens || 0),
+    repeatedPrefix: Number(workload.repeatedPrefix || 0),
+    canWait: Number(workload.canWait || 0),
+    inputPrice: Number(workload.inputPrice || 0),
+    outputPrice: Number(workload.outputPrice || 0),
+  });
+};
 const totalMonthlyCost = workloads.reduce(
   (total, workload) =>
     total + getWorkloadCost(workload).totalCost,
@@ -254,6 +289,7 @@ const totalBatchSavings = workloads.reduce(
           </div>
         </div>
       </aside>
+     <IntakeForm onAddWorkload={handleAddIntakeWorkload} />
 
       <section className="main-area" id="dashboard">
         <header className="topbar">
@@ -299,11 +335,13 @@ const totalBatchSavings = workloads.reduce(
               </h3>
               <span>Unique providers selected</span>
             </article>
+
             <article className="stat-card">
   <p>Estimated monthly cost</p>
   <h3>${totalMonthlyCost.toFixed(2)}</h3>
   <span>Based on entered token prices</span>
 </article>
+
 <article className="stat-card">
   <p>Potential caching savings</p>
   <h3>${totalCacheSavings.toFixed(2)}</h3>
@@ -561,6 +599,75 @@ const totalBatchSavings = workloads.reduce(
                     </span>
                   </label>
                 </div>
+
+<div className="cost-breakdown">
+  <h3>Monthly Cost Breakdown</h3>
+
+  <div className="cost-row">
+    <span>Input token cost</span>
+    <strong>
+      ${getWorkloadCost(workload).inputCost.toFixed(4)}
+    </strong>
+  </div>
+
+  <div className="cost-row">
+    <span>Output token cost</span>
+    <strong>
+      ${getWorkloadCost(workload).outputCost.toFixed(4)}
+    </strong>
+  </div>
+
+  <div className="cost-row savings-row">
+    <span>Prompt caching savings</span>
+    <strong>
+      -${getWorkloadCost(workload).cacheSavings.toFixed(4)}
+    </strong>
+  </div>
+
+  <div className="cost-row savings-row">
+    <span>Batch processing savings</span>
+    <strong>
+      -${getWorkloadCost(workload).batchSavings.toFixed(4)}
+    </strong>
+  </div>
+
+  <div className="cost-row total-cost-row">
+    <span>Final estimated monthly cost</span>
+    <strong>
+      ${getWorkloadCost(workload).totalCost.toFixed(4)}
+    </strong>
+  </div>
+</div>
+
+                <div className="recommendations-section">
+  <h3>💡 Cheaper Model Recommendations</h3>
+
+  {getWorkloadRecommendations(workload).length === 0 ? (
+    <p>No cheaper alternatives found for this workload.</p>
+  ) : (
+    getWorkloadRecommendations(workload).map((recommendation) => (
+      <div
+        key={`${recommendation.provider}-${recommendation.model}`}
+        className="recommendation-item"
+      >
+        <div>
+          <strong>{recommendation.model}</strong>
+          <p>{recommendation.provider}</p>
+        </div>
+
+        <div>
+          <strong>
+            ${recommendation.monthlyCost.toFixed(4)}/month
+          </strong>
+          <p>
+            Save ${recommendation.monthlySavings.toFixed(4)} (
+            {recommendation.savingsPercent.toFixed(1)}%)
+          </p>
+        </div>
+      </div>
+    ))
+  )}
+</div>
               </article>
             ))}
 
