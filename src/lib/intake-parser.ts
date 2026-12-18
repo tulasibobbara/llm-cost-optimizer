@@ -56,15 +56,15 @@ export function parseWorkloadDescription(
       `monthly\\s+(?:requests?|queries|api calls?|calls?)\\s*[:=]?\\s*${number}`
     ),
   ]);
+  
+ const inputMatch =
+  text.match(/(?:input|prompt)\s*tokens?\s*[:=]\s*([\d,]+(?:\.\d+)?)\s*([km])?/) ??
+  text.match(/([\d,]+(?:\.\d+)?)\s*([km])?\s*(?:input|prompt)\s*tokens?/);
 
-  const inputTokens = findNumber(text, [
-    new RegExp(
-      `${number}\\s*(?:input|prompt)\\s*tokens?`
-    ),
-    new RegExp(
-      `(?:input|prompt)\\s*tokens?\\s*[:=]?\\s*${number}`
-    ),
-  ]);
+const inputTokens = inputMatch
+  ? convertNumber(inputMatch[1], inputMatch[2] ?? "")
+  : 0;
+
 
   const outputTokens = findNumber(text, [
     new RegExp(

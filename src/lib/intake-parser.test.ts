@@ -48,4 +48,47 @@ describe("parseWorkloadDescription", () => {
     expect(result.inputTokens).toBe(0);
     expect(result.outputTokens).toBe(0);
   });
+
+  it("detects frontier quality requirement", () => {
+    const result = parseWorkloadDescription(
+      "5000 requests per month, 100 input tokens and 50 output tokens. I need frontier quality."
+    );
+
+    expect(result.quality).toBe("Must stay frontier");
+  });
+
+  it("supports requests written as monthly requests", () => {
+    const result = parseWorkloadDescription(
+      "50,000 requests monthly, 1000 input tokens and 300 output tokens."
+    );
+
+    expect(result.requests).toBe(50000);
+  });
+
+  it("supports input tokens before the number", () => {
+    const result = parseWorkloadDescription(
+      "5000 requests per month, input tokens: 1000 and 300 output tokens."
+    );
+
+    expect(result.inputTokens).toBe(1000);
+  });
+
+  it("supports output tokens before the number", () => {
+    const result = parseWorkloadDescription(
+      "5000 requests per month, 1000 input tokens and output tokens: 300."
+    );
+
+    expect(result.outputTokens).toBe(300);
+  });
+
+  it("supports comma-separated numbers", () => {
+    const result = parseWorkloadDescription(
+      "50,000 requests per month, 1,000 input tokens and 2,500 output tokens."
+    );
+
+    expect(result.requests).toBe(50000);
+    expect(result.inputTokens).toBe(1000);
+    expect(result.outputTokens).toBe(2500);
+  });
+
 });
