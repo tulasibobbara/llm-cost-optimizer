@@ -7,6 +7,7 @@ import { calculateMonthlyCost } from "@/lib/cost-calculator";
 import { getModelRecommendations } from "@/lib/recommendations";
 import IntakeForm from "@/components/IntakeForm";
 import type { ParsedWorkload } from "@/lib/intake-parser";
+import SavingsAlertForm from "./SavingsAlertForm";
 
 type Workload = {
   id: number;
@@ -66,6 +67,9 @@ export default function Home() {
   const [workloads, setWorkloads] = useState<Workload[]>([
     createWorkload(1),
   ]);
+  const [shareLink, setShareLink] = useState("");
+const [shareLoading, setShareLoading] = useState(false);
+const [shareError, setShareError] = useState("");
   const [loaded, setLoaded] = useState(false);
   function handleAddIntakeWorkload(parsed: ParsedWorkload) {
   setWorkloads((current) => {
@@ -181,7 +185,53 @@ function updateProvider(id: number, provider: string) {
       createWorkload(nextId),
     ]);
   }
+async function handleGenerateShareLink() {
+  if (workloads.length === 0) {
+    setShareError("Add at least one workload before sharing.");
+    return;
+  }
 
+  setShareLoading(true);
+  setShareError("");
+  setShareLink("");
+
+  try {
+    const response = await fetch("/api/reports", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ workloads }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Unable to generate share link.");
+    }
+
+    const fullShareLink =
+      `${window.location.origin}${data.shareUrl}`;
+
+    setShareLink(fullShareLink);
+
+    try {
+      await navigator.clipboard.writeText(fullShareLink);
+    } catch {
+      console.log("Automatic copying unavailable. Copy the link manually.");
+    }
+  } catch (error) {
+    console.error("Share link error:", error);
+
+    setShareError(
+      error instanceof Error
+        ? error.message
+        : "Unable to generate share link."
+    );
+  } finally {
+    setShareLoading(false);
+  }
+}
   function removeWorkload(id: number) {
     setWorkloads((current) =>
       current.filter((workload) => workload.id !== id)
@@ -690,7 +740,64 @@ const totalBatchSavings = workloads.reduce(
               </button>
             </div>
           </section>
+<section className="workload-section" id="reports">
+  <div className="section-heading">
+    <div>
+      <p className="eyebrow">SHARE YOUR RESULTS</p>
+      <h2>Shareable Report</h2>
+      <p>
+        Generate a public link to share your workload cost summary.
+      </p>
+    </div>
 
+    <button
+      className="add-button"
+      onClick={handleGenerateShareLink}
+      disabled={shareLoading || workloads.length === 0}
+    >
+      {shareLoading ? "Generating..." : "Generate Share Link"}
+    </button>
+  </div>
+
+  {shareError && (
+    <p role="alert">{shareError}</p>
+  )}
+
+ 
+{shareLink && (
+  <div className="share-link-box">
+    <p><strong>Your report is ready!</strong></p>
+
+    <p>
+      This is a saved snapshot of your current workloads.
+      Share this exact link so others can view the same results.
+    </p>
+
+    <input
+      type="text"
+      readOnly
+      value={shareLink}
+      onFocus={(event) => event.currentTarget.select()}
+    />
+
+    <button
+      type="button"
+      className="add-button"
+      onClick={() => {
+        navigator.clipboard.writeText(shareLink).catch(() => {
+          setShareError(
+            "Copy failed. Please select and copy the link manually."
+          );
+        });
+      }}
+    >
+      Copy Link
+    </button>
+  </div>
+)}
+</section>
+   
+<SavingsAlertForm />
           <footer className="footer">
             TokenWise · LLM Cost Optimizer · Built with care.
           </footer>

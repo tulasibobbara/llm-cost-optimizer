@@ -2,10 +2,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-  parseWorkloadDescription,
-  type ParsedWorkload,
-} from "@/lib/intake-parser";
+import type { ParsedWorkload } from "@/lib/intake-parser";
 
 export default function IntakeForm({
   onAddWorkload,
@@ -15,30 +12,63 @@ export default function IntakeForm({
   const [description, setDescription] = useState("");
   const [result, setResult] = useState<ParsedWorkload | null>(null);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleAnalyze = () => {
+  const handleAnalyze = async () => {
     if (!description.trim()) {
       setError("Please describe your AI workload.");
       setResult(null);
       return;
     }
 
-    const parsed = parseWorkloadDescription(description);
-
-    if (
-      parsed.requests === 0 ||
-      parsed.inputTokens === 0 ||
-      parsed.outputTokens === 0
-    ) {
-      setError(
-        "Some details are missing. Please include monthly requests, input tokens and output tokens."
-      );
-      setResult(null);
-      return;
-    }
-
+    setLoading(true);
     setError("");
-    setResult(parsed);
+    setResult(null);
+
+    try {
+      const response = await fetch("/api/analyze", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ description }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          data.error || "Unable to analyze workload."
+        );
+      }
+
+      const parsed = data.workload as ParsedWorkload;
+
+      if (
+        !parsed ||
+        !parsed.name ||
+        !Number.isFinite(parsed.requests) ||
+        !Number.isFinite(parsed.inputTokens) ||
+        !Number.isFinite(parsed.outputTokens) ||
+        parsed.requests <= 0 ||
+        parsed.inputTokens <= 0 ||
+        parsed.outputTokens <= 0
+      ) {
+        throw new Error(
+          "Some details are missing. Please include monthly requests, input tokens and output tokens."
+        );
+      }
+
+      setResult(parsed);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong. Please try again."
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -47,7 +77,7 @@ export default function IntakeForm({
 
       <p>
         Describe your AI application in plain English.
-        TokenWise will extract the workload details.
+        TokenWise AI will extract the workload details.
       </p>
 
       <textarea
@@ -66,10 +96,10 @@ export default function IntakeForm({
 
       <button
         type="button"
-        disabled={!description.trim()}
+        disabled={!description.trim() || loading}
         onClick={handleAnalyze}
       >
-        Analyze My Workload
+        {loading ? "Analyzing with AI..." : "Analyze My Workload"}
       </button>
 
       {error && (
@@ -92,16 +122,17 @@ export default function IntakeForm({
             Please review these extracted values before
             adding them to your workload configuration.
           </p>
+
           <button
-  type="button"
-  onClick={() => {
-    onAddWorkload(result);
-    setResult(null);
-    setDescription("");
-  }}
->
-  Add to Workloads
-</button>
+            type="button"
+            onClick={() => {
+              onAddWorkload(result);
+              setResult(null);
+              setDescription("");
+            }}
+          >
+            Add to Workloads
+          </button>
         </div>
       )}
     </section>
