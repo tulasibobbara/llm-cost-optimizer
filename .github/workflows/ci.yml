@@ -11,6 +11,14 @@ jobs:
   test-and-build:
     runs-on: ubuntu-latest
 
+    env:
+      # Placeholder values for CI build only.
+      # Never put real API credentials here.
+      SUPABASE_URL: https://example.supabase.co
+      SUPABASE_SECRET_KEY: ci-placeholder-secret-key
+      GEMINI_API_KEY: ci-placeholder-gemini-key
+      RESEND_API_KEY: ci-placeholder-resend-key
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
