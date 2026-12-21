@@ -14,7 +14,7 @@ import {
   releaseDailyBudget,
 } from "@/lib/daily-budget";
 
-const MODEL = "gemini-3.8-flash";
+const MODEL = "gemini-3.5-flash-lite";
 
 const MAX_DESCRIPTION_LENGTH = 2000;
 const MAX_INPUT_TOKENS = 4096;
