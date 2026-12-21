@@ -1,3 +1,4 @@
+import { supabaseAdmin } from "@/lib/supabase-admin";
 export const instant = false;
 
 import type { Metadata } from "next";
@@ -73,23 +74,23 @@ type ReportData = {
   workloads: ReportWorkload[];
 };
 
-
 async function getReport(id: string): Promise<ReportData | null> {
-  const baseUrl =
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    (process.env.VERCEL_URL
-      ? `https://${process.env.VERCEL_URL}`
-      : "http://localhost:3000");
+  const { data, error } = await supabaseAdmin
+    .from("shared_reports")
+    .select("id, report_data, created_at")
+    .eq("id", id)
+    .maybeSingle();
 
-  const response = await fetch(
-    `${baseUrl}/api/reports/${id}`,
-    { cache: "no-store" }
-  );
+  if (error) {
+    console.error("Shared report database error:", error);
+    throw error;
+  }
 
-  if (!response.ok) return null;
+  if (!data) {
+    return null;
+  }
 
-  const data = await response.json();
-  return data.report as ReportData;
+  return data.report_data as ReportData;
 }
 
 
