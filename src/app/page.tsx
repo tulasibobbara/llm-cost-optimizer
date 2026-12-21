@@ -726,21 +726,161 @@ const totalBatchSavings = workloads.reduce(
               Your workloads are automatically saved in this browser.
             </div>
 
-            <div className="next-step-card" id="optimization">
+           
+<div className="next-step-card" id="optimization">
+  <div>
+    <p className="eyebrow">NEXT STEP</p>
+    <h3>Ready to optimize your AI costs?</h3>
+    <p>
+      Your workloads are saved. Analyze your spending
+      and discover opportunities to reduce LLM costs.
+    </p>
+  </div>
+
+  <button
+    className="primary-button"
+    onClick={() => {
+      document.getElementById("optimization-results")
+        ?.scrollIntoView({ behavior: "smooth" });
+    }}
+  >
+    Explore Optimization →
+  </button>
+</div>
+
+
+          </section>
+
+          {/* OPTIMIZATION RESULTS */}
+          <section
+            className="workload-section"
+            id="optimization-results"
+          >
+            <div className="section-heading">
               <div>
-                <p className="eyebrow">NEXT STEP</p>
-                <h3>Ready to explore optimization?</h3>
+                <p className="eyebrow">STEP 02</p>
+                <h2>Optimization Results</h2>
                 <p>
-                  Your workload data is saved. The cost analysis engine
-                  will be added in the next development stage.
+                  Compare your current model costs with cheaper
+                  alternatives that match your quality requirements.
                 </p>
               </div>
-              <button className="disabled-button" disabled>
-                Coming soon →
-              </button>
             </div>
+
+            {workloads.length === 0 ? (
+              <p>Add a workload to see optimization results.</p>
+            ) : (
+              workloads.map((workload, index) => {
+                const currentCost = getWorkloadCost(workload);
+                const recommendations =
+                  getWorkloadRecommendations(workload);
+
+                const bestRecommendation = recommendations[0];
+
+                return (
+                  <article
+                    className="workload-card"
+                    key={workload.id}
+                  >
+                    <div className="workload-card-heading">
+                      <div>
+                        <h3>
+                          {index + 1}. {workload.name}
+                        </h3>
+                        <p>
+                          Current model: {workload.model}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="cost-breakdown">
+                      <div className="cost-row">
+                        <span>Current monthly cost</span>
+                        <strong>
+                          ${currentCost.totalCost.toFixed(4)}
+                        </strong>
+                      </div>
+
+                      {bestRecommendation ? (
+                        <>
+                          <div className="cost-row">
+                            <span>Recommended model</span>
+                            <strong>
+                              {bestRecommendation.model}
+                            </strong>
+                          </div>
+
+                          <div className="cost-row">
+                            <span>Recommended provider</span>
+                            <strong>
+                              {bestRecommendation.provider}
+                            </strong>
+                          </div>
+
+                          <div className="cost-row">
+                            <span>Estimated optimized cost</span>
+                            <strong>
+                              ${bestRecommendation.monthlyCost.toFixed(4)}
+                            </strong>
+                          </div>
+
+                          <div className="cost-row savings-row">
+                            <span>Potential monthly savings</span>
+                            <strong>
+                              ${bestRecommendation.monthlySavings.toFixed(4)}
+                            </strong>
+                          </div>
+
+                          <div className="cost-row savings-row">
+                            <span>Estimated savings percentage</span>
+                            <strong>
+                              {bestRecommendation.savingsPercent.toFixed(1)}%
+                            </strong>
+                          </div>
+                        </>
+                      ) : (
+                        <p>
+                          No cheaper alternatives were found for
+                          this workload under the selected quality
+                          requirement.
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="recommendations-section">
+                      <h3>Other recommended alternatives</h3>
+
+                      {recommendations.length === 0 ? (
+                        <p>No additional recommendations available.</p>
+                      ) : (
+                        recommendations.map((item) => (
+                          <div
+                            className="recommendation-item"
+                            key={`${item.provider}-${item.model}`}
+                          >
+                            <div>
+                              <strong>{item.model}</strong>
+                              <p>{item.provider}</p>
+                            </div>
+                            <div>
+                              <strong>
+                                ${item.monthlyCost.toFixed(4)}/month
+                              </strong>
+                              <p>
+                                Save ${item.monthlySavings.toFixed(4)}
+                              </p>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </article>
+                );
+              })
+            )}
           </section>
-<section className="workload-section" id="reports">
+
+                  <section className="workload-section" id="reports">
   <div className="section-heading">
     <div>
       <p className="eyebrow">SHARE YOUR RESULTS</p>
