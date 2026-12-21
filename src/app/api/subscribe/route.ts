@@ -33,6 +33,10 @@ export async function POST(request: Request) {
       forwardedFor?.split(",")[0]?.trim() || "unknown";
 
     const rateLimit = await checkRateLimit(`subscribe:${identifier}`);
+    console.log("Subscribe rate limit:", {
+  allowed: rateLimit.allowed,
+  remaining: rateLimit.remaining,
+});
 
     if (!rateLimit.allowed) {
       return NextResponse.json(
