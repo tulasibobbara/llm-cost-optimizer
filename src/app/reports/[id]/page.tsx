@@ -73,9 +73,13 @@ type ReportData = {
   workloads: ReportWorkload[];
 };
 
+
 async function getReport(id: string): Promise<ReportData | null> {
   const baseUrl =
-    process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    (process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : "http://localhost:3000");
 
   const response = await fetch(
     `${baseUrl}/api/reports/${id}`,
@@ -87,6 +91,7 @@ async function getReport(id: string): Promise<ReportData | null> {
   const data = await response.json();
   return data.report as ReportData;
 }
+
 
 export default async function SharedReportPage({
   params,
