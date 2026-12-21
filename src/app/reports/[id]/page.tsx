@@ -24,13 +24,13 @@ return {
     url: `/reports/${id}`,
     siteName: "TokenWise",
     images: [
-      {
-        url: "/og-image.png",
-        width: 1648,
-        height: 928,
-        alt: "TokenWise LLM Cost Optimization Report",
-      },
-    ],
+  {
+    url: `/reports/${id}/opengraph-image`,
+    width: 1200,
+    height: 630,
+    alt: "TokenWise LLM Cost Optimization Report",
+  },
+],
   },
 
   twitter: {
@@ -38,7 +38,7 @@ return {
     title: "LLM Cost Optimization Report | TokenWise",
     description:
       "Explore LLM costs and discover potential AI model savings.",
-    images: ["/og-image.png"],
+    images: [`/reports/${id}/opengraph-image`],
   },
 };
 
