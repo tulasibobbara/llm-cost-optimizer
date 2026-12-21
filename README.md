@@ -131,6 +131,21 @@ https://llm-cost-optimizer-pied-nu.vercel.app/
 
 Environment variables must also be configured in the Vercel project settings.
 
+## Screenshots & Demo
+
+### Dashboard
+![TokenWise Dashboard](public/screenshots/dashboard.png)
+
+### Optimization Results
+![Optimization Results](public/screenshots/optimization.png)
+
+### Shared Report
+![Shared Report](public/screenshots/shared-report.png)
+
+### Demo Video
+
+[Watch the TokenWise Demo]https://drive.google.com/file/d/1fBIxtgnsogDdvJkYyWT_IiaGGdkCrz5x/view?usp=sharing
+
 ## Important Notes
 
 - Cost calculations are estimates based on the pricing data configured in the application. They are not guaranteed provider invoices or live billing quotes.
@@ -156,5 +171,4 @@ B.Tech – Computer Science and Engineering (Artificial Intelligence and Machine
 GitHub: https://github.com/tulasibobbara
 
 ---
-
 *Built as a full-stack project to explore AI infrastructure cost optimization, API integrations, backend development, and cloud deployment.*
